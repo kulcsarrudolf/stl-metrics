@@ -22,9 +22,7 @@ describe('parity with node-stl', () => {
     }
 
     const side = 10;
-    const cube = unitCubeTriangles.map(
-      (t) => t.map((v) => v.map((c) => c * side)) as Triangle
-    );
+    const cube = unitCubeTriangles.map((t) => t.map((v) => v.map((c) => c * side)) as Triangle);
     const buffer = binaryStl(cube);
 
     const ours = await parseStl(buffer);

@@ -10,7 +10,8 @@ const UNIT_TO_MM: Record<Exclude<UnitScale, number>, number> = {
 
 function mmPerUnit(unitScale: UnitScale): number {
   if (typeof unitScale === 'number') {
-    if (!(unitScale > 0)) throw new Error('unitScale must be a positive number of millimetres per unit');
+    if (!(unitScale > 0))
+      throw new Error('unitScale must be a positive number of millimetres per unit');
     return unitScale;
   }
   const mm = UNIT_TO_MM[unitScale];
@@ -27,7 +28,7 @@ function mmPerUnit(unitScale: UnitScale): number {
  */
 export function computeWeight(
   volumeRaw: number,
-  opts: { density: number; unitScale: UnitScale }
+  opts: { density: number; unitScale: UnitScale },
 ): number {
   const scale = mmPerUnit(opts.unitScale);
   const volumeMm3 = volumeRaw * scale * scale * scale;

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseStl } from '../src';
-import {
-  asciiStl,
-  binaryStl,
-  octahedron,
-  openCubeTriangles,
-  unitCubeTriangles,
-} from './fixtures';
+import { asciiStl, binaryStl, octahedron, openCubeTriangles, unitCubeTriangles } from './fixtures';
 
 describe('unit cube metrics', () => {
   for (const [label, make] of [
@@ -54,7 +48,7 @@ describe('octahedron tolerance', () => {
 describe('scaling', () => {
   it('reports raw units (side-10 cube -> volume 1000)', async () => {
     const scaled = unitCubeTriangles.map(
-      (t) => t.map((v) => v.map((c) => c * 10)) as (typeof unitCubeTriangles)[number]
+      (t) => t.map((v) => v.map((c) => c * 10)) as (typeof unitCubeTriangles)[number],
     );
     const m = await parseStl(binaryStl(scaled));
     expect(m.volume).toBeCloseTo(1000, 3);
