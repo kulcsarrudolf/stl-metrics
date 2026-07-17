@@ -67,7 +67,9 @@ export async function toArrayBuffer(input: StlInput): Promise<ArrayBuffer> {
   // trace into `fs`; this branch is only reachable in Node anyway.
   if (typeof input === 'string') {
     const specifier = 'node:fs/promises';
-    const { readFile } = (await import(/* @vite-ignore */ specifier)) as typeof import('node:fs/promises');
+    const { readFile } = (await import(
+      /* @vite-ignore */ specifier
+    )) as typeof import('node:fs/promises');
     return viewToArrayBuffer(await readFile(input));
   }
 
@@ -77,9 +79,14 @@ export async function toArrayBuffer(input: StlInput): Promise<ArrayBuffer> {
   }
 
   // Node Readable / any async iterable of chunks.
-  if (input != null && typeof (input as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === 'function') {
+  if (
+    input != null &&
+    typeof (input as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === 'function'
+  ) {
     return drainAsyncIterable(input as AsyncIterable<Uint8Array>);
   }
 
-  throw new TypeError('Unsupported STL input: expected ArrayBuffer, TypedArray, Blob/File, stream, or file path');
+  throw new TypeError(
+    'Unsupported STL input: expected ArrayBuffer, TypedArray, Blob/File, stream, or file path',
+  );
 }

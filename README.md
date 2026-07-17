@@ -1,5 +1,11 @@
 # stl-metrics
 
+[![npm version](https://img.shields.io/npm/v/stl-metrics)](https://www.npmjs.com/package/stl-metrics)
+[![license](https://img.shields.io/npm/l/stl-metrics)](https://github.com/kulcsarrudolf/stl-metrics/blob/main/LICENSE)
+[![downloads](https://img.shields.io/npm/dt/stl-metrics)](https://www.npmjs.com/package/stl-metrics)
+[![GitHub Stars](https://img.shields.io/github/stars/kulcsarrudolf/stl-metrics?style=social)](https://github.com/kulcsarrudolf/stl-metrics)
+[![CI](https://img.shields.io/github/actions/workflow/status/kulcsarrudolf/stl-metrics/ci.yml?label=CI)](https://github.com/kulcsarrudolf/stl-metrics/actions/workflows/ci.yml)
+
 Modern, zero-dependency STL metrics for the browser and Node.
 
 Parse a binary or ASCII STL file and get its **volume**, **surface area**, **bounding box**, **center of mass**, **triangle count**, and **watertightness**, plus an optional **weight** estimate. One small async function that runs the same everywhere: React, Angular, Vue, Node, workers.
@@ -88,6 +94,11 @@ Synchronous core over an `ArrayBuffer`, if you have already loaded the bytes and
 
 The enclosed volume is the absolute value of the sum of signed tetrahedron volumes, one per triangle against the origin. Surface area sums per-triangle cross-product magnitudes, and the center of mass is the volume-weighted centroid of those tetrahedra (only meaningful, and only returned, for a watertight solid).
 
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development
+workflow, architecture notes, and the release process.
+
 ## License
 
-MIT
+[MIT](LICENSE)

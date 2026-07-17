@@ -77,23 +77,47 @@ export function computeMetrics(buffer: ArrayBuffer, options: CoreOptions): StlMe
   // --- Geometry: volume, area, bounding box, centroid moment -----------------
   let volSum = 0; // signed volume (sum of tetrahedron volumes)
   let area = 0;
-  let minX = Infinity, minY = Infinity, minZ = Infinity;
-  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-  let comX = 0, comY = 0, comZ = 0; // sum of signedVol * tetraCentroid
+  let minX = Infinity,
+    minY = Infinity,
+    minZ = Infinity;
+  let maxX = -Infinity,
+    maxY = -Infinity,
+    maxZ = -Infinity;
+  let comX = 0,
+    comY = 0,
+    comZ = 0; // sum of signedVol * tetraCentroid
   let degenerate = 0;
 
   for (let t = 0; t < triangleCount; t++) {
     const o = t * 9;
-    const ax = positions[o], ay = positions[o + 1], az = positions[o + 2];
-    const bx = positions[o + 3], by = positions[o + 4], bz = positions[o + 5];
-    const cx = positions[o + 6], cy = positions[o + 7], cz = positions[o + 8];
+    const ax = positions[o],
+      ay = positions[o + 1],
+      az = positions[o + 2];
+    const bx = positions[o + 3],
+      by = positions[o + 4],
+      bz = positions[o + 5];
+    const cx = positions[o + 6],
+      cy = positions[o + 7],
+      cz = positions[o + 8];
 
-    if (ax < minX) minX = ax; if (bx < minX) minX = bx; if (cx < minX) minX = cx;
-    if (ay < minY) minY = ay; if (by < minY) minY = by; if (cy < minY) minY = cy;
-    if (az < minZ) minZ = az; if (bz < minZ) minZ = bz; if (cz < minZ) minZ = cz;
-    if (ax > maxX) maxX = ax; if (bx > maxX) maxX = bx; if (cx > maxX) maxX = cx;
-    if (ay > maxY) maxY = ay; if (by > maxY) maxY = by; if (cy > maxY) maxY = cy;
-    if (az > maxZ) maxZ = az; if (bz > maxZ) maxZ = bz; if (cz > maxZ) maxZ = cz;
+    if (ax < minX) minX = ax;
+    if (bx < minX) minX = bx;
+    if (cx < minX) minX = cx;
+    if (ay < minY) minY = ay;
+    if (by < minY) minY = by;
+    if (cy < minY) minY = cy;
+    if (az < minZ) minZ = az;
+    if (bz < minZ) minZ = bz;
+    if (cz < minZ) minZ = cz;
+    if (ax > maxX) maxX = ax;
+    if (bx > maxX) maxX = bx;
+    if (cx > maxX) maxX = cx;
+    if (ay > maxY) maxY = ay;
+    if (by > maxY) maxY = by;
+    if (cy > maxY) maxY = cy;
+    if (az > maxZ) maxZ = az;
+    if (bz > maxZ) maxZ = bz;
+    if (cz > maxZ) maxZ = cz;
 
     // signed tetrahedron volume = dot(a, cross(b, c)) / 6
     const crossX = by * cz - bz * cy;
@@ -103,8 +127,12 @@ export function computeMetrics(buffer: ArrayBuffer, options: CoreOptions): StlMe
     volSum += sv;
 
     // triangle area = 0.5 * |(b - a) x (c - a)|
-    const ux = bx - ax, uy = by - ay, uz = bz - az;
-    const vx = cx - ax, vy = cy - ay, vz = cz - az;
+    const ux = bx - ax,
+      uy = by - ay,
+      uz = bz - az;
+    const vx = cx - ax,
+      vy = cy - ay,
+      vz = cz - az;
     const nx = uy * vz - uz * vy;
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
@@ -113,13 +141,15 @@ export function computeMetrics(buffer: ArrayBuffer, options: CoreOptions): StlMe
     if (triArea === 0) degenerate++;
 
     // tetrahedron centroid = (a + b + c + origin) / 4
-    comX += sv * (ax + bx + cx) / 4;
-    comY += sv * (ay + by + cy) / 4;
-    comZ += sv * (az + bz + cz) / 4;
+    comX += (sv * (ax + bx + cx)) / 4;
+    comY += (sv * (ay + by + cy)) / 4;
+    comZ += (sv * (az + bz + cz)) / 4;
   }
 
   const volume = Math.abs(volSum);
-  const sizeX = maxX - minX, sizeY = maxY - minY, sizeZ = maxZ - minZ;
+  const sizeX = maxX - minX,
+    sizeY = maxY - minY,
+    sizeZ = maxZ - minZ;
 
   // --- Watertight / manifold analysis ---------------------------------------
   const warnings: string[] = [];

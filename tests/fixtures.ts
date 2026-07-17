@@ -12,17 +12,47 @@ export type Triangle = [
 // Six faces of the unit cube [0,1]^3, each as four corners in outward-CCW order.
 const CUBE_FACES: [number, number, number][][] = [
   // +X
-  [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]],
+  [
+    [1, 0, 0],
+    [1, 1, 0],
+    [1, 1, 1],
+    [1, 0, 1],
+  ],
   // -X
-  [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+  [
+    [0, 0, 0],
+    [0, 0, 1],
+    [0, 1, 1],
+    [0, 1, 0],
+  ],
   // +Y
-  [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]],
+  [
+    [0, 1, 0],
+    [0, 1, 1],
+    [1, 1, 1],
+    [1, 1, 0],
+  ],
   // -Y
-  [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+  [
+    [0, 0, 0],
+    [1, 0, 0],
+    [1, 0, 1],
+    [0, 0, 1],
+  ],
   // +Z
-  [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+  [
+    [0, 0, 1],
+    [1, 0, 1],
+    [1, 1, 1],
+    [0, 1, 1],
+  ],
   // -Z
-  [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]],
+  [
+    [0, 0, 0],
+    [0, 1, 0],
+    [1, 1, 0],
+    [1, 0, 0],
+  ],
 ];
 
 function facesToTriangles(faces: [number, number, number][][]): Triangle[] {
@@ -38,9 +68,7 @@ function facesToTriangles(faces: [number, number, number][][]): Triangle[] {
 export const unitCubeTriangles: Triangle[] = facesToTriangles(CUBE_FACES);
 
 /** The unit cube with its +Z face removed: an open (non-watertight) mesh. */
-export const openCubeTriangles: Triangle[] = facesToTriangles(
-  CUBE_FACES.filter((_, i) => i !== 4)
-);
+export const openCubeTriangles: Triangle[] = facesToTriangles(CUBE_FACES.filter((_, i) => i !== 4));
 
 /** Serialize triangles as ASCII STL. */
 export function asciiStl(triangles: Triangle[], name = 'test'): Uint8Array {
@@ -73,7 +101,9 @@ export function binaryStl(triangles: Triangle[], headerText = ''): ArrayBuffer {
   let off = 84;
   for (const [a, b, c] of triangles) {
     // facet normal (unused by the parser)
-    view.setFloat32(off, 0, true); view.setFloat32(off + 4, 0, true); view.setFloat32(off + 8, 0, true);
+    view.setFloat32(off, 0, true);
+    view.setFloat32(off + 4, 0, true);
+    view.setFloat32(off + 8, 0, true);
     off += 12;
     for (const v of [a, b, c]) {
       view.setFloat32(off, v[0], true);
@@ -97,7 +127,13 @@ export function octahedron(r = 1): Triangle[] {
   const nz: [number, number, number] = [0, 0, -r];
   // Outward-wound faces.
   return [
-    [px, py, pz], [py, nx, pz], [nx, ny, pz], [ny, px, pz],
-    [py, px, nz], [nx, py, nz], [ny, nx, nz], [px, ny, nz],
+    [px, py, pz],
+    [py, nx, pz],
+    [nx, ny, pz],
+    [ny, px, pz],
+    [py, px, nz],
+    [nx, py, nz],
+    [ny, nx, nz],
+    [px, ny, nz],
   ];
 }

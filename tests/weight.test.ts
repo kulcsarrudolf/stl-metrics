@@ -35,7 +35,7 @@ describe('parseStl weight integration', () => {
 
   it('requires both density and unitScale together', async () => {
     await expect(parseStl(binaryStl(unitCubeTriangles), { density: 1.24 })).rejects.toThrow(
-      /both/i
+      /both/i,
     );
   });
 });

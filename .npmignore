@@ -1,0 +1,23 @@
+# Source files
+src/
+
+# Tests
+tests/
+
+# Config files
+tsconfig.json
+tsup.config.ts
+vitest.config.ts
+eslint.config.mjs
+commitlint.config.mjs
+.prettierrc
+.github/
+.husky/
+scripts/
+
+# Development files
+.git/
+.gitignore
+.gitattributes
+coverage/
+*.log
