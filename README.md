@@ -94,6 +94,19 @@ Synchronous core over an `ArrayBuffer`, if you have already loaded the bytes and
 
 The enclosed volume is the absolute value of the sum of signed tetrahedron volumes, one per triangle against the origin. Surface area sums per-triangle cross-product magnitudes, and the center of mass is the volume-weighted centroid of those tetrahedra (only meaningful, and only returned, for a watertight solid).
 
+## Performance
+
+Volume, area, bounding box, and center of mass all come from a single linear pass over the triangles and are effectively free. The watertight / manifold analysis is a second pass that deduplicates vertices and counts shared edges, so it is the dominant cost on large meshes.
+
+If you do not need `isWatertight`, skip it:
+
+```ts
+// Geometry only, no manifold analysis. Fastest path for large meshes.
+const metrics = await parseStl(file, { watertight: false, centerOfMass: false });
+```
+
+With `watertight: false` the center of mass is reported directly (it is otherwise nulled for meshes that are not closed), so also pass `centerOfMass: false` if you do not want it. For big files, combine either option with `{ worker: true }` to keep the main thread responsive.
+
 ## Contributing
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development
