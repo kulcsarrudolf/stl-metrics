@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseStl } from '../src';
-import { asciiStl, binaryStl, octahedron, openCubeTriangles, unitCubeTriangles } from './fixtures';
+import {
+  asciiStl,
+  binaryStl,
+  nonManifoldTriangles,
+  octahedron,
+  openCubeTriangles,
+  unitCubeTriangles,
+} from './fixtures';
 
 describe('unit cube metrics', () => {
   for (const [label, make] of [
@@ -32,6 +39,17 @@ describe('non-watertight mesh', () => {
     expect(m.isWatertight).toBe(false);
     expect(m.centerOfMass).toBeNull();
     expect(m.warnings.some((w) => w.includes('boundary'))).toBe(true);
+  });
+
+  it('flags non-manifold edges (an edge shared by three triangles)', async () => {
+    for (const [label, make] of [
+      ['ascii', () => asciiStl(nonManifoldTriangles)],
+      ['binary', () => binaryStl(nonManifoldTriangles)],
+    ] as const) {
+      const m = await parseStl(make());
+      expect(m.isWatertight, label).toBe(false);
+      expect(m.warnings, label).toContain('non-manifold edges: 1');
+    }
   });
 });
 

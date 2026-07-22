@@ -1,5 +1,16 @@
 # stl-metrics
 
+## Unreleased
+
+- Performance: the watertight / manifold analysis is substantially faster on large meshes.
+  Vertex deduplication now uses an integer spatial hash and edge counting uses a sort over
+  packed integer keys, replacing the previous string-keyed maps. On a 600k-triangle mesh the
+  full `parseStl` drops from ~590 ms to ~155 ms (about 3.8x) with byte-identical results.
+  ASCII parsing scans for `vertex` lines directly instead of tokenizing the whole file.
+- Added an in-repo benchmark: `npm run bench [triangleCount] [iterations]`.
+- Documented `{ watertight: false }` (and `{ centerOfMass: false }`) as the fast path for
+  callers that only need geometry.
+
 ## 0.1.0
 
 Initial release.

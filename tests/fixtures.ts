@@ -70,6 +70,28 @@ export const unitCubeTriangles: Triangle[] = facesToTriangles(CUBE_FACES);
 /** The unit cube with its +Z face removed: an open (non-watertight) mesh. */
 export const openCubeTriangles: Triangle[] = facesToTriangles(CUBE_FACES.filter((_, i) => i !== 4));
 
+/**
+ * Three triangles fanned around the shared edge (0,0,0)-(1,0,0): that edge is used by three
+ * faces, making it non-manifold. Every other edge is a boundary edge.
+ */
+export const nonManifoldTriangles: Triangle[] = [
+  [
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 1, 0],
+  ],
+  [
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+  ],
+  [
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, -1, 0],
+  ],
+];
+
 /** Serialize triangles as ASCII STL. */
 export function asciiStl(triangles: Triangle[], name = 'test'): Uint8Array {
   let s = `solid ${name}\n`;

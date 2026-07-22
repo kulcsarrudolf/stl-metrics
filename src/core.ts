@@ -58,13 +58,15 @@ export function computeMetrics(buffer: ArrayBuffer, options: CoreOptions): StlMe
     }
   } else {
     const text = new TextDecoder().decode(new Uint8Array(buffer));
-    const tokens = text.split(/\s+/);
+    // Scan directly for `vertex x y z` lines instead of `text.split(/\s+/)`, which would
+    // allocate one substring per whitespace-separated token across the whole file. The regex
+    // matches only the `vertex` keyword (word-bounded, so it never fires inside another token)
+    // and its three following numbers, coerced with the same unary `+` as before.
     const coords: number[] = [];
-    for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i] === 'vertex') {
-        coords.push(+tokens[i + 1], +tokens[i + 2], +tokens[i + 3]);
-        i += 3;
-      }
+    const re = /\bvertex\s+(\S+)\s+(\S+)\s+(\S+)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      coords.push(+m[1], +m[2], +m[3]);
     }
     positions = Float32Array.from(coords);
   }
@@ -161,35 +163,110 @@ export function computeMetrics(buffer: ArrayBuffer, options: CoreOptions): StlMe
     const maxSize = Math.max(sizeX, sizeY, sizeZ);
     const eps = maxSize > 0 ? maxSize * 1e-6 : 1e-8;
     const inv = 1 / eps;
-    const vertexIds = new Map<string, number>();
+
+    // Vertex dedup via an integer spatial hash rather than string keys. The three quantized
+    // coordinates are kept in parallel Int32Arrays indexed by vertex id, so a hash collision
+    // is resolved by comparing the integers exactly (never by string equality). This assigns
+    // the same incremental ids as the old `Map<string, number>` while allocating no per-vertex
+    // strings.
+    let vertexCap = 1024;
+    let qxs = new Int32Array(vertexCap);
+    let qys = new Int32Array(vertexCap);
+    let qzs = new Int32Array(vertexCap);
+    let vertexCount = 0;
+    const buckets = new Map<number, number[]>();
     const vid = (x: number, y: number, z: number): number => {
-      const key = Math.round(x * inv) + ',' + Math.round(y * inv) + ',' + Math.round(z * inv);
-      let id = vertexIds.get(key);
-      if (id === undefined) {
-        id = vertexIds.size;
-        vertexIds.set(key, id);
+      const qx = Math.round(x * inv);
+      const qy = Math.round(y * inv);
+      const qz = Math.round(z * inv);
+      const h = ((qx * 73856093) ^ (qy * 19349663) ^ (qz * 83492791)) | 0;
+      let bucket = buckets.get(h);
+      if (bucket === undefined) {
+        bucket = [];
+        buckets.set(h, bucket);
+      } else {
+        for (let b = 0; b < bucket.length; b++) {
+          const cand = bucket[b];
+          if (qxs[cand] === qx && qys[cand] === qy && qzs[cand] === qz) return cand;
+        }
       }
+      const id = vertexCount++;
+      if (id === vertexCap) {
+        vertexCap *= 2;
+        const gx = new Int32Array(vertexCap);
+        gx.set(qxs);
+        qxs = gx;
+        const gy = new Int32Array(vertexCap);
+        gy.set(qys);
+        qys = gy;
+        const gz = new Int32Array(vertexCap);
+        gz.set(qzs);
+        qzs = gz;
+      }
+      qxs[id] = qx;
+      qys[id] = qy;
+      qzs[id] = qz;
+      bucket.push(id);
       return id;
     };
-    const edgeCounts = new Map<string, number>();
-    const addEdge = (i: number, j: number): void => {
-      const key = i < j ? i + '_' + j : j + '_' + i;
-      edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
-    };
+
+    // Collect the three undirected edges of every triangle as (lo, hi) endpoint-id pairs.
+    const edgeTotal = triangleCount * 3;
+    const eLo = new Int32Array(edgeTotal);
+    const eHi = new Int32Array(edgeTotal);
+    let e = 0;
     for (let t = 0; t < triangleCount; t++) {
       const o = t * 9;
       const i = vid(positions[o], positions[o + 1], positions[o + 2]);
       const j = vid(positions[o + 3], positions[o + 4], positions[o + 5]);
       const k = vid(positions[o + 6], positions[o + 7], positions[o + 8]);
-      addEdge(i, j);
-      addEdge(j, k);
-      addEdge(k, i);
+      eLo[e] = i < j ? i : j;
+      eHi[e] = i < j ? j : i;
+      e++;
+      eLo[e] = j < k ? j : k;
+      eHi[e] = j < k ? k : j;
+      e++;
+      eLo[e] = k < i ? k : i;
+      eHi[e] = k < i ? i : k;
+      e++;
     }
+
+    // Count how many triangles share each undirected edge. A watertight closed manifold has
+    // every edge shared by exactly two triangles.
     let boundary = 0;
     let nonManifold = 0;
-    for (const count of edgeCounts.values()) {
-      if (count === 1) boundary++;
-      else if (count > 2) nonManifold++;
+    const BASE = 0x4000000; // 2 ** 26
+    if (vertexCount <= BASE) {
+      // Pack each edge into one float-safe integer `lo * BASE + hi` (exact while ids stay under
+      // 2**26) and sort, so identical edges form adjacent runs. Counting run lengths in a single
+      // sorted pass is markedly cheaper than a hash map over ~3N edges.
+      const keys = new Float64Array(edgeTotal);
+      for (let x = 0; x < edgeTotal; x++) keys[x] = eLo[x] * BASE + eHi[x];
+      keys.sort();
+      let run = 1;
+      for (let x = 1; x < edgeTotal; x++) {
+        if (keys[x] === keys[x - 1]) {
+          run++;
+        } else {
+          if (run === 1) boundary++;
+          else if (run > 2) nonManifold++;
+          run = 1;
+        }
+      }
+      if (run === 1) boundary++;
+      else if (run > 2) nonManifold++;
+    } else {
+      // Pathological mesh with >67M unique vertices: the packing would overflow, so fall back
+      // to string-keyed counting. Not reachable for any in-memory STL, but kept for safety.
+      const edgeCounts = new Map<string, number>();
+      for (let x = 0; x < edgeTotal; x++) {
+        const key = eLo[x] + '_' + eHi[x];
+        edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
+      }
+      for (const count of edgeCounts.values()) {
+        if (count === 1) boundary++;
+        else if (count > 2) nonManifold++;
+      }
     }
     isWatertight = boundary === 0 && nonManifold === 0;
     if (boundary > 0) warnings.push('boundary (open) edges: ' + boundary);
