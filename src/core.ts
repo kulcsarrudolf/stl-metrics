@@ -164,50 +164,75 @@ export function computeMetrics(buffer: ArrayBuffer, options: CoreOptions): StlMe
     const eps = maxSize > 0 ? maxSize * 1e-6 : 1e-8;
     const inv = 1 / eps;
 
-    // Vertex dedup via an integer spatial hash rather than string keys. The three quantized
-    // coordinates are kept in parallel Int32Arrays indexed by vertex id, so a hash collision
-    // is resolved by comparing the integers exactly (never by string equality). This assigns
-    // the same incremental ids as the old `Map<string, number>` while allocating no per-vertex
-    // strings.
-    let vertexCap = 1024;
+    // Vertex dedup via an open-addressing hash table held in a typed array. Each slot stores
+    // `id + 1` (0 marks an empty slot); the three quantized coordinates live in parallel
+    // Int32Arrays indexed by id, so a hash collision is resolved by exact integer comparison
+    // (never string equality). Compared with a chained `Map<number, number[]>`, this allocates
+    // no per-vertex bucket array and does no Map lookups. Ids are still assigned in first-seen
+    // order, identical to the previous implementations.
+    const hashOf = (qx: number, qy: number, qz: number): number =>
+      ((qx * 73856093) ^ (qy * 19349663) ^ (qz * 83492791)) >>> 0;
+
+    // Size the table so it holds this mesh's vertices (at most 3 * triangleCount, usually far
+    // fewer) at a low load factor, avoiding rehashes in the common case.
+    let tableBits = 10;
+    while (1 << tableBits < triangleCount * 2) tableBits++;
+    let tableSize = 1 << tableBits;
+    let tableMask = tableSize - 1;
+    let table = new Int32Array(tableSize);
+    let growAt = (tableSize * 3) >> 2; // rehash past 75% load
+
+    let vertexCap = Math.max(1024, triangleCount);
     let qxs = new Int32Array(vertexCap);
     let qys = new Int32Array(vertexCap);
     let qzs = new Int32Array(vertexCap);
     let vertexCount = 0;
-    const buckets = new Map<number, number[]>();
+
+    const rehash = (): void => {
+      tableBits++;
+      tableSize = 1 << tableBits;
+      tableMask = tableSize - 1;
+      table = new Int32Array(tableSize);
+      growAt = (tableSize * 3) >> 2;
+      for (let id = 0; id < vertexCount; id++) {
+        let s = hashOf(qxs[id], qys[id], qzs[id]) & tableMask;
+        while (table[s] !== 0) s = (s + 1) & tableMask;
+        table[s] = id + 1;
+      }
+    };
+
     const vid = (x: number, y: number, z: number): number => {
       const qx = Math.round(x * inv);
       const qy = Math.round(y * inv);
       const qz = Math.round(z * inv);
-      const h = ((qx * 73856093) ^ (qy * 19349663) ^ (qz * 83492791)) | 0;
-      let bucket = buckets.get(h);
-      if (bucket === undefined) {
-        bucket = [];
-        buckets.set(h, bucket);
-      } else {
-        for (let b = 0; b < bucket.length; b++) {
-          const cand = bucket[b];
-          if (qxs[cand] === qx && qys[cand] === qy && qzs[cand] === qz) return cand;
+      let slot = hashOf(qx, qy, qz) & tableMask;
+      for (;;) {
+        const entry = table[slot];
+        if (entry === 0) {
+          const id = vertexCount++;
+          if (id === vertexCap) {
+            vertexCap *= 2;
+            const gx = new Int32Array(vertexCap);
+            gx.set(qxs);
+            qxs = gx;
+            const gy = new Int32Array(vertexCap);
+            gy.set(qys);
+            qys = gy;
+            const gz = new Int32Array(vertexCap);
+            gz.set(qzs);
+            qzs = gz;
+          }
+          qxs[id] = qx;
+          qys[id] = qy;
+          qzs[id] = qz;
+          table[slot] = id + 1;
+          if (vertexCount >= growAt) rehash();
+          return id;
         }
+        const cand = entry - 1;
+        if (qxs[cand] === qx && qys[cand] === qy && qzs[cand] === qz) return cand;
+        slot = (slot + 1) & tableMask;
       }
-      const id = vertexCount++;
-      if (id === vertexCap) {
-        vertexCap *= 2;
-        const gx = new Int32Array(vertexCap);
-        gx.set(qxs);
-        qxs = gx;
-        const gy = new Int32Array(vertexCap);
-        gy.set(qys);
-        qys = gy;
-        const gz = new Int32Array(vertexCap);
-        gz.set(qzs);
-        qzs = gz;
-      }
-      qxs[id] = qx;
-      qys[id] = qy;
-      qzs[id] = qz;
-      bucket.push(id);
-      return id;
     };
 
     // Collect the three undirected edges of every triangle as (lo, hi) endpoint-id pairs.
