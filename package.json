@@ -1,6 +1,6 @@
 {
   "name": "stl-metrics",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Modern, zero-dependency STL metrics: volume, area, bounding box, center of mass and watertightness. Runs in the browser and Node, with an optional off-main-thread worker.",
   "type": "module",
   "sideEffects": false,
