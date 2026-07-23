@@ -53,7 +53,6 @@
     "bounding-box",
     "center-of-mass",
     "watertight",
-    "node-stl",
     "browser",
     "worker"
   ],
@@ -71,7 +70,6 @@
     "eslint-config-prettier": "^10",
     "husky": "^9",
     "lint-staged": "^15",
-    "node-stl": "^0.7.3",
     "prettier": "^3",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",

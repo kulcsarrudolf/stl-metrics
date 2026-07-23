@@ -10,7 +10,7 @@ Modern, zero-dependency STL metrics for the browser and Node.
 
 Parse a binary or ASCII STL file and get its **volume**, **surface area**, **bounding box**, **center of mass**, **triangle count**, and **watertightness**, plus an optional **weight** estimate. One small async function that runs the same everywhere: React, Angular, Vue, Node, workers.
 
-A modern successor to [`node-stl`](https://www.npmjs.com/package/node-stl):
+**Why stl-metrics:**
 
 - **Runs client-side.** Compute a live quote in the browser before uploading anything. No filesystem assumptions.
 - **Universal input.** `ArrayBuffer`, `TypedArray`/`Buffer`, `Blob`/`File`, streams, or a file path (Node).
